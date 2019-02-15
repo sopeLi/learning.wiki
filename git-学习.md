@@ -1,1 +1,1 @@
-1. git hook 学习
+1. [git hook 学习](https://github.com/sopeLi/learning/wiki/git-hook-%E5%AD%A6%E4%B9%A0)
