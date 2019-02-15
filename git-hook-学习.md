@@ -23,6 +23,8 @@ commit msg 格式自动检查实战
 
 编写 commit-msg 脚本
 
+***
+
 `#!/usr/bin/env python`
 `# coding=utf-8`
 `#`
@@ -59,3 +61,85 @@ commit msg 格式自动检查实战
             `else:`
                 `print(TIPS_INFO)`
                 `sys.exit(1)`
+
+
+***
+既然编写好了 commit hook 脚本，那新问题就来了，本地 hook 在项目的.git目录下，.git目录又不受版本控制，所以在团队推广时，你不可能让大家主动去放这个文件，一方面可能会放错，另一方面可能有些人压根就不放，爱理不理，故而需要将这件事做成自动的，所以选择在编译项目时为拷贝切入点（因为你拽下来的项目一定会编译的）。对于 android 项目来说，我们可以使用 gradle 编写一个小任务来做这件事，具体如下：
+
+***
+
+`/**`
+ `* git-hook-copy.gradle 文件`
+ `* `
+ `* 本地项目 git hook 自动拷贝脚本`
+ `* 用法：`
+ `* apply from: 'git-hook-copy.gradle'`
+ `*/`
+
+`/**`
+ `* 紧急开关`
+ `*/`
+`def forbid = false`
+
+`project.afterEvaluate {`
+    `if (forbid) {`
+        `preBuild.dependsOn 'resetGitHookConfig'`
+    `} else {`
+        `preBuild.dependsOn 'prepareGitHookConfig'`
+    `}`
+`}`
+
+`task prepareGitHookConfig(type: Copy) {`
+    `from getConfigFile()`
+    `into getGitHookDir()`
+`}`
+
+`task resetGitHookConfig {`
+    `doFirst {`
+        `File file = getGitHookFile('commit-msg')`
+        `if (file != null) {`
+            `file.delete()`
+        `}`
+    `}`
+`}`
+
+`def getGitHookFile(fileName) {`
+    `def dirPath = getGitHookDir()`
+    `if (dirPath != null && dirPath.length() > 0) {`
+        `def file = new File(dirPath, fileName)`
+        `if (file.exists()) {`
+            `return file`
+        `}`
+    `}`
+    `return null`
+`}`
+
+`def getConfigFile() {`
+    `File configFile = new File(project.rootDir, "git-hook/commit-msg")`
+    `if (configFile.exists()) {`
+        `return configFile.absolutePath`
+    `}`
+    `return null`
+`}`
+
+`def getGitHookDir() {`
+    `File gitHookDir = new File(project.rootDir, ".git/hooks/")`
+    `if (!gitHookDir.exists()) {`
+        `println("Your project can't find .git directory in the ${project.rootDir.absolutePath}," +`
+                `" please ensure it have been tracked by git VCS!")`
+        `return null`
+    `}`
+    `return gitHookDir.absolutePath`
+`}`
+
+***
+上面脚本有两个任务，一个 reset，一个 config。reset 会将.git hook目录下的规则删掉，等于没有规则；config 是把项目根目录下 git-hook 目录下的 commit-msg hook 脚本复制到.git hook目录下，这里不用判断是否已经存在文件，直接覆盖即可，因为 gradle task 天生支持 UPDATE 机制，而且我们需要在修改 commit-msg 文件后自动覆盖，所以不建议判断.git hook下是否已经存在。
+
+至此，我们可以进行一波操作了，譬如在命令行提交代码，你会看到如下提示：
+
+![](https://mmbiz.qpic.cn/mmbiz_png/iarMRfJHmKibUs5WQGrBrEdjEnzccW0B1G9hstpxb72v6F5LBeyZMhaHibdP7pvTIQic1oWwOLazWXa0ek9N0sAjDA/640?wx_fmt=png&tp=webp&wxfrom=5&wx_lazy=1&wx_co=1)
+
+修复 log 格式后再进行 commit 即可。对于 IDE VCS 也会提示不符合规范，对于 git 乌龟客户端也会提示，所以请放心使用，不局限 git 工具的。
+
+总结
+上面简单介绍和实战了一个小的 git hook 操作，感兴趣你可以无限想象，和你的 checkstyle 什么的，各种检查什么的结合起来都可以。
