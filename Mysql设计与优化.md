@@ -112,14 +112,18 @@ ALTER TABLE
 适用于表创建完毕之后再添加
 
 ***
-`ALTER TABLE 表名 ADD 索引类型 （unique,primary key,fulltext,index）[索引名]（字段名）`
-***
-`ALTER TABLE `table_name` ADD INDEX `index_name` (`column_list`) -- 索引名,可要可不要;如果不要,当前的索引名就是该字段名;
+ALTER TABLE 表名 ADD 索引类型 （unique,primary key,fulltext,index）[索引名]（字段名）
+
+ALTER TABLE `table_name` ADD INDEX `index_name` (`column_list`) -- 索引名,可要可不要;如果不要,当前的索引名就是该字段名;
+
 ALTER TABLE `table_name` ADD UNIQUE (`column_list`)
+
 ALTER TABLE `table_name` ADD PRIMARY KEY (`column_list`)
-ALTER TABLE `table_name` ADD FULLTEXT KEY (`column_list`)`
+
+ALTER TABLE `table_name` ADD FULLTEXT KEY (`column_list`)
 
 ***
+
 CREATE INDEX
 CREATE INDEX可对表增加普通索引或UNIQUE索引
 
